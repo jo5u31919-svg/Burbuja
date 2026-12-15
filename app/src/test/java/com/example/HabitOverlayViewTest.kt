@@ -62,6 +62,7 @@ class HabitOverlayViewTest {
     BubbleVisualStyle.entries.forEach { style ->
       view.updateBubbleStyle(style)
       assertEquals(style, view.currentBubbleStyle())
+      ShadowLooper.idleMainLooper(250, TimeUnit.MILLISECONDS)
       layoutAndDraw(view)
     }
 

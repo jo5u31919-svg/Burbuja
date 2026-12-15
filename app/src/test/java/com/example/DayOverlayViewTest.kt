@@ -28,7 +28,7 @@ import org.robolectric.shadows.ShadowLooper
 class DayOverlayViewTest {
 
   @Test
-  fun `all four bubble visual styles render and expand cleanly and persist preference`() {
+  fun `all four bubble visual styles render and toggle floating time cleanly and persist preference`() {
     val context = ApplicationProvider.getApplicationContext<Context>()
     val prefs = OverlayPreferences(context)
     val view =
@@ -51,12 +51,12 @@ class DayOverlayViewTest {
       assertEquals(OverlayStage.ENERGY_ORB, view.currentStage)
 
       dispatchTap(view, view.measuredWidth / 2f, view.measuredHeight / 2f)
-      assertEquals(OverlayStage.VERTICAL_BAR, view.currentStage)
-      ShadowLooper.idleMainLooper(450, TimeUnit.MILLISECONDS)
+      assertEquals(OverlayStage.FLOATING_TIME, view.currentStage)
+      ShadowLooper.idleMainLooper(300, TimeUnit.MILLISECONDS)
       layoutAndDraw(view)
 
       view.setStage(OverlayStage.ENERGY_ORB)
-      ShadowLooper.idleMainLooper(350, TimeUnit.MILLISECONDS)
+      ShadowLooper.idleMainLooper(300, TimeUnit.MILLISECONDS)
       layoutAndDraw(view)
     }
 
@@ -64,7 +64,7 @@ class DayOverlayViewTest {
   }
 
   @Test
-  fun `tapping cycles orb to vertical bar to floating text and toggles active hiding`() {
+  fun `tapping toggles orb to floating time without bar and notifies active hiding`() {
     val context = ApplicationProvider.getApplicationContext<Context>()
     val activeEvents = mutableListOf<Boolean>()
     val view =
@@ -83,47 +83,104 @@ class DayOverlayViewTest {
         secondaryColorArgb = 0xFFEC4899.toInt(),
         designMode = GlowDesignMode.DUAL_PULSE,
         bubbleStyle = BubbleVisualStyle.ENERGY_RING,
-        barMaxHeightDp = 260f,
-        barWidthDp = 10f,
+        bubbleSizeDp = 72f,
       )
     )
 
     assertEquals(OverlayStage.ENERGY_ORB, view.currentStage)
     layoutAndDraw(view)
+    val orbWidth = view.measuredWidth
     val orbHeight = view.measuredHeight
 
-    // State 1 -> State 2: Tap energy orb -> vertical luminescent bar (notifies active=true)
+    // State 1 -> State 2: Tap energy orb -> show floating countdown & remaining % (notifies active=true)
     dispatchTap(view, view.measuredWidth / 2f, view.measuredHeight / 2f)
-    assertEquals(OverlayStage.VERTICAL_BAR, view.currentStage)
+    assertEquals(OverlayStage.FLOATING_TIME, view.currentStage)
     assertTrue(activeEvents.last())
-    ShadowLooper.idleMainLooper(450, TimeUnit.MILLISECONDS)
-    layoutAndDraw(view)
-    assertTrue(view.measuredHeight > orbHeight)
-
-    // State 2 -> State 3: Tap vertical bar -> show floating countdown & elapsed %
-    dispatchTap(view, view.measuredWidth / 2f, view.measuredHeight / 2f)
-    assertEquals(OverlayStage.BAR_WITH_TIME, view.currentStage)
     ShadowLooper.idleMainLooper(300, TimeUnit.MILLISECONDS)
     layoutAndDraw(view)
+    assertTrue(view.measuredWidth > orbWidth)
 
-    // State 3 -> State 2: Tap floating text area -> hide text back to vertical bar
-    dispatchTap(view, x = view.measuredWidth / 2f, y = view.measuredHeight / 2f)
-    assertEquals(OverlayStage.VERTICAL_BAR, view.currentStage)
-    ShadowLooper.idleMainLooper(300, TimeUnit.MILLISECONDS)
-    layoutAndDraw(view)
-
-    // State 2 -> State 3 -> State 1: Tap bar in State 3 -> collapse back to energy orb (notifies active=false)
-    dispatchTap(view, view.measuredWidth / 2f, view.measuredHeight / 2f)
-    assertEquals(OverlayStage.BAR_WITH_TIME, view.currentStage)
-    ShadowLooper.idleMainLooper(300, TimeUnit.MILLISECONDS)
-    layoutAndDraw(view)
-
-    dispatchTap(view, x = view.measuredWidth - 8f, y = view.measuredHeight / 2f)
+    // State 2 -> State 1: Tap again -> collapse back to energy orb (notifies active=false)
+    dispatchTap(view, view.measuredWidth - 8f, view.measuredHeight / 2f)
     assertEquals(OverlayStage.ENERGY_ORB, view.currentStage)
-    ShadowLooper.idleMainLooper(400, TimeUnit.MILLISECONDS)
+    ShadowLooper.idleMainLooper(300, TimeUnit.MILLISECONDS)
     layoutAndDraw(view)
+    assertEquals(orbWidth, view.measuredWidth)
     assertEquals(orbHeight, view.measuredHeight)
     assertFalse(activeEvents.last())
+  }
+
+  @Test
+  fun `bubble size preference clamps bounds and resizes overlay window dynamically`() {
+    val context = ApplicationProvider.getApplicationContext<Context>()
+    val prefs = OverlayPreferences(context)
+    val boundsUpdates = mutableListOf<Pair<Int, Int>>()
+    val view =
+      DayOverlayView(
+        context = context,
+        onGroupDrag = { _, _ -> },
+        onDragFinished = {},
+        onActiveStateChanged = {},
+        onWindowBoundsUpdateNeeded = { w, h, _, _ -> boundsUpdates.add(w to h) },
+      )
+
+    prefs.setBubbleSizeDp(12f)
+    assertEquals(OverlaySettings.MIN_BUBBLE_SIZE_DP, prefs.settings.value.bubbleSizeDp, 0.01f)
+
+    prefs.setBubbleSizeDp(140f)
+    assertEquals(OverlaySettings.MAX_BUBBLE_SIZE_DP, prefs.settings.value.bubbleSizeDp, 0.01f)
+
+    prefs.setBubbleSizeDp(OverlaySettings.MIN_BUBBLE_SIZE_DP)
+    view.updateSettings(prefs.settings.value)
+    layoutAndDraw(view)
+    val smallSize = view.measuredWidth
+
+    prefs.setBubbleSizeDp(78f)
+    val reloaded = OverlayPreferences(context)
+    assertEquals(78f, reloaded.settings.value.bubbleSizeDp, 0.01f)
+    reloaded.unregister()
+
+    view.updateSettings(prefs.settings.value)
+    layoutAndDraw(view)
+    val largeSize = view.measuredWidth
+
+    assertTrue(largeSize > smallSize)
+    assertEquals(largeSize to largeSize, boundsUpdates.last())
+    prefs.unregister()
+  }
+
+  @Test
+  fun `black hole style renders smoothly across bubble sizes, custom colors, and absorption frames`() {
+    val context = ApplicationProvider.getApplicationContext<Context>()
+    val view =
+      DayOverlayView(
+        context = context,
+        onGroupDrag = { _, _ -> },
+        onDragFinished = {},
+        onActiveStateChanged = {},
+        onWindowBoundsUpdateNeeded = { _, _, _, _ -> },
+      )
+
+    listOf(
+      OverlaySettings.MIN_BUBBLE_SIZE_DP,
+      OverlaySettings.DEFAULT_BUBBLE_SIZE_DP,
+      OverlaySettings.MAX_BUBBLE_SIZE_DP,
+    ).forEach { sizeDp ->
+      view.updateSettings(
+        OverlaySettings(
+          edge = OverlayEdge.LEFT,
+          primaryColorArgb = 0xFFA855F7.toInt(),
+          secondaryColorArgb = 0xFF22D3EE.toInt(),
+          designMode = GlowDesignMode.GRADIENT,
+          bubbleStyle = BubbleVisualStyle.BLACK_HOLE,
+          bubbleSizeDp = sizeDp,
+        )
+      )
+      listOf(0L, 450L, 900L).forEach { stepMs ->
+        if (stepMs > 0L) ShadowLooper.idleMainLooper(stepMs, TimeUnit.MILLISECONDS)
+        layoutAndDraw(view)
+      }
+    }
   }
 
   private fun layoutAndDraw(view: DayOverlayView) {

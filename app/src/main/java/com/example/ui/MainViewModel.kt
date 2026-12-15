@@ -135,12 +135,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     preferences.setBubbleStyle(bubbleStyle)
   }
 
-  fun updateBarMaxHeightDp(heightDp: Float) {
-    preferences.setBarMaxHeightDp(heightDp)
-  }
-
-  fun updateBarWidthDp(widthDp: Float) {
-    preferences.setBarWidthDp(widthDp)
+  fun updateBubbleSizeDp(sizeDp: Float) {
+    preferences.setBubbleSizeDp(sizeDp)
   }
 
   fun saveHabit(habit: HabitEntity) {

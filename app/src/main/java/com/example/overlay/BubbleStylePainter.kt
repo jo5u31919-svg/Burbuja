@@ -47,6 +47,7 @@ class BubbleStylePainter(private val density: Float) {
     style: BubbleVisualStyle,
     progressFraction: Float,
     alphaScale: Float = 1f,
+    absorptionPhase: Float = pulsePhase,
   ) {
     val a = alphaScale.coerceIn(0f, 1f)
     if (a <= 0.01f) return
@@ -84,6 +85,18 @@ class BubbleStylePainter(private val density: Float) {
           secondaryColor = secondaryColor,
           pulsePhase = pulsePhase,
           progressFraction = progressFraction,
+          alphaScale = a,
+        )
+      BubbleVisualStyle.BLACK_HOLE ->
+        drawBlackHole(
+          canvas = canvas,
+          cx = cx,
+          cy = cy,
+          coreRadius = coreRadius,
+          primaryColor = primaryColor,
+          secondaryColor = secondaryColor,
+          pulsePhase = pulsePhase,
+          absorptionPhase = absorptionPhase,
           alphaScale = a,
         )
     }
@@ -167,7 +180,6 @@ class BubbleStylePainter(private val density: Float) {
     canvas.drawCircle(cx, cy, coronaR, glowPaint)
 
     val ringR = coreRadius * 0.96f
-    // Translucent glass center with gentle inner pulse
     glassCenterPaint.shader =
       RadialGradient(
         cx,
@@ -182,7 +194,6 @@ class BubbleStylePainter(private val density: Float) {
       )
     canvas.drawCircle(cx, cy, ringR, glassCenterPaint)
 
-    // Outer luminous ring
     strokePaint.strokeWidth = dp(3.1f) * (0.92f + 0.16f * pulsePhase)
     strokePaint.shader =
       LinearGradient(
@@ -196,7 +207,6 @@ class BubbleStylePainter(private val density: Float) {
       )
     canvas.drawCircle(cx, cy, ringR, strokePaint)
 
-    // White specular energy pulse highlight
     strokePaint.shader = null
     strokePaint.strokeWidth = dp(1.1f)
     strokePaint.color = withAlpha(Color.WHITE, ((140 + 105 * pulsePhase) * alphaScale).toInt())
@@ -230,7 +240,6 @@ class BubbleStylePainter(private val density: Float) {
       )
     canvas.drawCircle(cx, cy, outerGlowR, glowPaint)
 
-    // Bright compact central nucleus
     val innerCoreR = coreRadius * (0.55f + 0.09f * pulsePhase)
     corePaint.shader =
       RadialGradient(
@@ -246,20 +255,17 @@ class BubbleStylePainter(private val density: Float) {
       )
     canvas.drawCircle(cx, cy, innerCoreR, corePaint)
 
-    // Inner orbit ring pulsing with pulsePhase
     val innerOrbitR = coreRadius * (0.94f + 0.06f * pulsePhase)
     strokePaint.shader = null
     strokePaint.strokeWidth = dp(1.6f)
     strokePaint.color = withAlpha(primaryColor, ((130 + 120 * pulsePhase) * alphaScale).toInt())
     canvas.drawCircle(cx, cy, innerOrbitR, strokePaint)
 
-    // Outer thin orbit ring pulsing alternately
     val outerOrbitR = coreRadius * (1.36f + 0.08f * altPhase)
     strokePaint.strokeWidth = dp(1.25f)
     strokePaint.color = withAlpha(secondaryColor, ((115 + 135 * altPhase) * alphaScale).toInt())
     canvas.drawCircle(cx, cy, outerOrbitR, strokePaint)
 
-    // Opposite micro satellite nodes on outer orbit
     val rad = (-35.0 + pulsePhase * 28.0) * PI / 180.0
     val nodeR = dp(2.1f)
     dotPaint.color = withAlpha(Color.WHITE, ((160 + 95 * altPhase) * alphaScale).toInt())
@@ -307,7 +313,6 @@ class BubbleStylePainter(private val density: Float) {
       )
     canvas.drawCircle(cx, cy, outerR, glowPaint)
 
-    // Central luminous orb
     val centerR = coreRadius * (0.72f + 0.06f * pulsePhase)
     corePaint.shader =
       RadialGradient(
@@ -324,14 +329,12 @@ class BubbleStylePainter(private val density: Float) {
       )
     canvas.drawCircle(cx, cy, centerR, corePaint)
 
-    // Track ring
     val arcR = coreRadius * 1.2f
     strokePaint.shader = null
     strokePaint.strokeWidth = dp(2.2f)
     strokePaint.color = Color.argb((76 * alphaScale).toInt(), 148, 163, 184)
     canvas.drawCircle(cx, cy, arcR, strokePaint)
 
-    // Luminous progress arc
     arcBounds.set(cx - arcR, cy - arcR, cx + arcR, cy + arcR)
     val sweepAngle = 360f * clampedProgress
 
@@ -361,7 +364,6 @@ class BubbleStylePainter(private val density: Float) {
       )
     canvas.drawArc(arcBounds, -90f, sweepAngle, false, arcPaint)
 
-    // Beacon tip dot at end of arc
     val tipRad = (-90f + sweepAngle) * PI / 180.0
     dotPaint.color = Color.argb((245 * alphaScale).toInt(), 255, 255, 255)
     canvas.drawCircle(
@@ -370,6 +372,144 @@ class BubbleStylePainter(private val density: Float) {
       dp(2.1f),
       dotPaint,
     )
+  }
+
+  private fun drawBlackHole(
+    canvas: Canvas,
+    cx: Float,
+    cy: Float,
+    coreRadius: Float,
+    primaryColor: Int,
+    secondaryColor: Int,
+    pulsePhase: Float,
+    absorptionPhase: Float,
+    alphaScale: Float,
+  ) {
+    val flow = absorptionPhase.coerceIn(0f, 1f)
+    val softPulse = 0.7f + 0.3f * pulsePhase
+    val horizonR = coreRadius * 0.92f
+    val voidR = coreRadius * (0.83f - 0.02f * pulsePhase)
+
+    // Soft nocturnal gravitational aura around the horizon
+    val outerAuraR = coreRadius * (1.92f + 0.14f * pulsePhase)
+    glowPaint.shader =
+      RadialGradient(
+        cx,
+        cy,
+        outerAuraR,
+        intArrayOf(
+          Color.TRANSPARENT,
+          withAlpha(primaryColor, (148 * softPulse * alphaScale).toInt()),
+          withAlpha(secondaryColor, (72 * softPulse * alphaScale).toInt()),
+          Color.TRANSPARENT,
+        ),
+        floatArrayOf(0.38f, 0.54f, 0.76f, 1f),
+        Shader.TileMode.CLAMP,
+      )
+    canvas.drawCircle(cx, cy, outerAuraR, glowPaint)
+
+    // Contracting curved light streams pulled inward toward the event horizon
+    for (i in 0 until 3) {
+      val phase = (flow + i / 3f) % 1f
+      val easeIn = phase * phase
+      val streamAlpha = sin(PI * phase).toFloat().coerceIn(0f, 1f) * alphaScale
+      if (streamAlpha <= 0.02f) continue
+
+      val streamR = coreRadius * (1.84f - 0.88f * easeIn)
+      val startAngle = i * 120f + phase * 145f
+      val sweepAngle = 44f + 22f * (1f - phase)
+      val streamColor = if (i % 2 == 0) primaryColor else secondaryColor
+
+      arcBounds.set(cx - streamR, cy - streamR, cx + streamR, cy + streamR)
+      arcGlowPaint.shader = null
+      arcGlowPaint.strokeWidth = (coreRadius * 0.22f).coerceAtLeast(dp(1.8f))
+      arcGlowPaint.color = withAlpha(streamColor, (96 * streamAlpha).toInt())
+      canvas.drawArc(arcBounds, startAngle, sweepAngle, false, arcGlowPaint)
+
+      arcPaint.shader = null
+      arcPaint.strokeWidth = (coreRadius * 0.095f).coerceAtLeast(dp(0.95f))
+      arcPaint.color = withAlpha(streamColor, (215 * streamAlpha).toInt())
+      canvas.drawArc(arcBounds, startAngle, sweepAngle, false, arcPaint)
+    }
+
+    // Absorbed light particles spiraling inward from outer halo to the event horizon
+    for (k in 0 until 6) {
+      val phase = (flow + k / 6f) % 1f
+      val partAlpha = sin(PI * phase).toFloat().coerceIn(0f, 1f) * alphaScale
+      if (partAlpha <= 0.02f) continue
+
+      val particleR = coreRadius * (1.9f - 0.94f * phase * phase)
+      val theta = (k * 60.0 + phase * 118.0) * PI / 180.0
+      val px = cx + (particleR * cos(theta)).toFloat()
+      val py = cy + (particleR * sin(theta)).toFloat()
+      val pColor = if (k % 2 == 0) primaryColor else secondaryColor
+      val pRadius = (coreRadius * 0.095f * (1f - 0.3f * phase)).coerceAtLeast(dp(0.85f))
+
+      val trailPhase = (phase - 0.07f).coerceAtLeast(0f)
+      val trailR = coreRadius * (1.9f - 0.94f * trailPhase * trailPhase)
+      val trailTheta = (k * 60.0 + trailPhase * 118.0) * PI / 180.0
+      dotPaint.color = withAlpha(pColor, (125 * partAlpha).toInt())
+      canvas.drawCircle(
+        cx + (trailR * cos(trailTheta)).toFloat(),
+        cy + (trailR * sin(trailTheta)).toFloat(),
+        pRadius * 0.72f,
+        dotPaint,
+      )
+
+      dotPaint.color = withAlpha(pColor, (220 * partAlpha).toInt())
+      canvas.drawCircle(px, py, pRadius * 1.35f, dotPaint)
+      dotPaint.color = Color.argb((235 * partAlpha).toInt(), 255, 255, 255)
+      canvas.drawCircle(px, py, pRadius * 0.7f, dotPaint)
+    }
+
+    // Intense glowing event horizon ring
+    strokePaint.shader =
+      LinearGradient(
+        cx - horizonR,
+        cy - horizonR,
+        cx + horizonR,
+        cy + horizonR,
+        withAlpha(primaryColor, (145 * softPulse * alphaScale).toInt()),
+        withAlpha(secondaryColor, (145 * softPulse * alphaScale).toInt()),
+        Shader.TileMode.CLAMP,
+      )
+    strokePaint.strokeWidth = (coreRadius * 0.27f).coerceAtLeast(dp(2.1f))
+    canvas.drawCircle(cx, cy, horizonR, strokePaint)
+
+    strokePaint.shader =
+      LinearGradient(
+        cx - horizonR,
+        cy - horizonR,
+        cx + horizonR,
+        cy + horizonR,
+        withAlpha(primaryColor, (255 * alphaScale).toInt()),
+        withAlpha(secondaryColor, (255 * alphaScale).toInt()),
+        Shader.TileMode.CLAMP,
+      )
+    strokePaint.strokeWidth = (coreRadius * 0.13f).coerceAtLeast(dp(1.25f))
+    canvas.drawCircle(cx, cy, horizonR, strokePaint)
+
+    // Fine bright photon rim hugging the edge of the void
+    strokePaint.shader = null
+    strokePaint.strokeWidth = (coreRadius * 0.065f).coerceAtLeast(dp(0.75f))
+    strokePaint.color = withAlpha(Color.WHITE, ((145 + 90 * pulsePhase) * alphaScale).toInt())
+    canvas.drawCircle(cx, cy, voidR + strokePaint.strokeWidth * 0.5f, strokePaint)
+
+    // Deep abyssal black core representing the singularity void
+    corePaint.shader =
+      RadialGradient(
+        cx,
+        cy,
+        voidR,
+        intArrayOf(
+          Color.argb((255 * alphaScale).toInt(), 0, 0, 0),
+          Color.argb((255 * alphaScale).toInt(), 2, 3, 9),
+          Color.argb((255 * alphaScale).toInt(), 5, 8, 18),
+        ),
+        floatArrayOf(0f, 0.82f, 1f),
+        Shader.TileMode.CLAMP,
+      )
+    canvas.drawCircle(cx, cy, voidR, corePaint)
   }
 
   private fun withAlpha(color: Int, alpha: Int): Int =

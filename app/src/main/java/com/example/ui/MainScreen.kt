@@ -2,13 +2,12 @@ package com.example.ui
 
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
-import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
@@ -105,7 +104,6 @@ import com.example.ui.theme.SpaceGroteskFontFamily
 import com.example.ui.theme.TextMuted
 import com.example.ui.theme.TextSecondary
 import kotlin.math.PI
-import kotlin.math.min
 import kotlin.math.roundToInt
 import kotlin.math.sin
 
@@ -122,8 +120,7 @@ fun MainScreen(
   onCustomColorsChange: (Int, Int) -> Unit,
   onSelectDesignMode: (GlowDesignMode) -> Unit,
   onSelectBubbleStyle: (BubbleVisualStyle) -> Unit,
-  onBarMaxHeightChange: (Float) -> Unit,
-  onBarWidthChange: (Float) -> Unit,
+  onBubbleSizeChange: (Float) -> Unit,
   onSaveHabit: (HabitEntity) -> Unit,
   onDeleteHabit: (Long) -> Unit,
   onToggleHabit: (Long, Boolean) -> Unit,
@@ -151,6 +148,18 @@ fun MainScreen(
           repeatMode = RepeatMode.Reverse,
         ),
       label = "pulse_phase",
+    )
+
+  val absorptionPhase by
+    infiniteTransition.animateFloat(
+      initialValue = 0f,
+      targetValue = 1f,
+      animationSpec =
+        infiniteRepeatable(
+          animation = tween(durationMillis = 2600, easing = LinearEasing),
+          repeatMode = RepeatMode.Restart,
+        ),
+      label = "absorption_phase",
     )
 
   val resolvedColors =
@@ -227,12 +236,13 @@ fun MainScreen(
           onPreviewHabitBubble = onPreviewHabitBubble,
         )
 
-        InteractiveThreeStatePreviewCard(
+        InteractiveTwoStatePreviewCard(
           progress = uiState.dayProgress,
           settings = uiState.overlaySettings,
           primaryGlow = resolvedColors.first,
           secondaryGlow = resolvedColors.second,
           pulse = pulse,
+          absorptionPhase = absorptionPhase,
         )
 
         CustomizationCard(
@@ -240,14 +250,14 @@ fun MainScreen(
           accentColor = resolvedColors.first,
           secondaryColor = resolvedColors.second,
           pulse = pulse,
+          absorptionPhase = absorptionPhase,
           progressFraction = uiState.dayProgress.remainingFraction,
           onSelectEdge = onSelectEdge,
           onSelectPalette = onSelectPalette,
           onCustomColorsChange = onCustomColorsChange,
           onSelectDesignMode = onSelectDesignMode,
           onSelectBubbleStyle = onSelectBubbleStyle,
-          onBarMaxHeightChange = onBarMaxHeightChange,
-          onBarWidthChange = onBarWidthChange,
+          onBubbleSizeChange = onBubbleSizeChange,
         )
 
         PermissionsSection(
@@ -503,38 +513,27 @@ private fun LuminescentDayLine(
 }
 
 @Composable
-private fun InteractiveThreeStatePreviewCard(
+private fun InteractiveTwoStatePreviewCard(
   progress: DayProgress,
   settings: OverlaySettings,
   primaryGlow: Color,
   secondaryGlow: Color,
   pulse: Float,
+  absorptionPhase: Float,
 ) {
   var previewStage by remember { mutableStateOf(OverlayStage.ENERGY_ORB) }
 
-  val morphProgress by
-    animateFloatAsState(
-      targetValue = if (previewStage == OverlayStage.ENERGY_ORB) 0f else 1f,
-      animationSpec =
-        spring(
-          dampingRatio = Spring.DampingRatioMediumBouncy,
-          stiffness = Spring.StiffnessMediumLow,
-        ),
-      label = "preview_morph",
-    )
-
   val timeReveal by
     animateFloatAsState(
-      targetValue = if (previewStage == OverlayStage.BAR_WITH_TIME) 1f else 0f,
-      animationSpec = tween(durationMillis = 240, easing = FastOutSlowInEasing),
+      targetValue = if (previewStage == OverlayStage.FLOATING_TIME) 1f else 0f,
+      animationSpec = tween(durationMillis = 250, easing = FastOutSlowInEasing),
       label = "preview_time_reveal",
     )
 
   val stageHint =
     when (previewStage) {
       OverlayStage.ENERGY_ORB -> stringResource(R.string.preview_hint_orb)
-      OverlayStage.VERTICAL_BAR -> stringResource(R.string.preview_hint_bar)
-      OverlayStage.BAR_WITH_TIME -> stringResource(R.string.preview_hint_time)
+      OverlayStage.FLOATING_TIME -> stringResource(R.string.preview_hint_time)
     }
 
   Card(
@@ -547,9 +546,8 @@ private fun InteractiveThreeStatePreviewCard(
         ) {
           previewStage =
             when (previewStage) {
-              OverlayStage.ENERGY_ORB -> OverlayStage.VERTICAL_BAR
-              OverlayStage.VERTICAL_BAR -> OverlayStage.BAR_WITH_TIME
-              OverlayStage.BAR_WITH_TIME -> OverlayStage.ENERGY_ORB
+              OverlayStage.ENERGY_ORB -> OverlayStage.FLOATING_TIME
+              OverlayStage.FLOATING_TIME -> OverlayStage.ENERGY_ORB
             }
         }
         .testTag("preview_interactive_card"),
@@ -571,107 +569,38 @@ private fun InteractiveThreeStatePreviewCard(
         text = stageHint,
         style = MaterialTheme.typography.bodyMedium,
         color = primaryGlow,
+        modifier = Modifier.testTag("preview_stage_hint"),
       )
 
-      val previewBoxHeightDp = (settings.barMaxHeightDp * 0.72f).coerceIn(120f, 220f).dp
       val isRight = settings.edge == OverlayEdge.RIGHT
 
       Box(
         modifier =
           Modifier.fillMaxWidth()
-            .height(previewBoxHeightDp)
+            .height(128.dp)
             .clip(RoundedCornerShape(18.dp))
             .background(MidnightVoid.copy(alpha = 0.82f))
       ) {
         Canvas(modifier = Modifier.fillMaxSize()) {
-          val m = morphProgress.coerceIn(0f, 1.08f)
-          val orbDiameter = 20.dp.toPx()
-          val barThickness = settings.barWidthDp.dp.toPx()
-          val orbCx = if (isRight) size.width - 22.dp.toPx() else 22.dp.toPx()
-          val barCx =
-            if (isRight) size.width - 10.dp.toPx() - barThickness / 2f
-            else 10.dp.toPx() + barThickness / 2f
+          val orbWindowPx = settings.bubbleSizeDp.dp.toPx()
+          val coreRadius = (settings.bubbleSizeDp * 0.21f).dp.toPx()
+          val sideInset = 12.dp.toPx()
+          val orbCx =
+            if (isRight) size.width - sideInset - orbWindowPx / 2f
+            else sideInset + orbWindowPx / 2f
+          val orbCy = size.height / 2f
 
-          val trackTop = 14.dp.toPx()
-          val trackBottom = size.height - 14.dp.toPx()
-          val trackH = (trackBottom - trackTop).coerceAtLeast(30.dp.toPx())
-          val fillH = (trackH * progress.remainingFraction.coerceIn(0f, 1f)).coerceAtLeast(barThickness)
-          val activeTop = trackBottom - fillH
-
-          val curCx = orbCx + (barCx - orbCx) * m
-          val curW = (orbDiameter + (barThickness - orbDiameter) * m).coerceAtLeast(3.dp.toPx())
-          val curTop =
-            (size.height / 2f - orbDiameter / 2f) +
-              (activeTop - (size.height / 2f - orbDiameter / 2f)) * m
-          val curBottom =
-            (size.height / 2f + orbDiameter / 2f) +
-              (trackBottom - (size.height / 2f + orbDiameter / 2f)) * m
-          val curH = (curBottom - curTop).coerceAtLeast(curW)
-          val curRadius = min(curW, curH) / 2f
-
-          val styleAlpha = (1f - m / 0.3f).coerceIn(0f, 1f)
-          val barAlpha =
-            if (settings.bubbleStyle == BubbleVisualStyle.CLASSIC_CORE) 1f
-            else (m / 0.25f).coerceIn(0f, 1f)
-
-          val trackVis = ((m - 0.25f) / 0.75f).coerceIn(0f, 1f)
-          if (trackVis > 0.01f) {
-            drawRoundRect(
-              color = Color.White.copy(alpha = 0.1f * trackVis),
-              topLeft = Offset(barCx - barThickness / 2f, trackTop),
-              size = Size(barThickness, trackH),
-              cornerRadius = CornerRadius(barThickness / 2f, barThickness / 2f),
-            )
-          }
-
-          if (barAlpha > 0.01f) {
-            val pulseAlpha = (0.55f + 0.45f * pulse) * barAlpha
-            val spread = (10.dp.toPx() + barThickness * 0.35f) * (0.85f + 0.4f * pulse)
-            drawRoundRect(
-              brush =
-                Brush.verticalGradient(
-                  colors =
-                    listOf(
-                      primaryGlow.copy(alpha = 0.34f * pulseAlpha),
-                      secondaryGlow.copy(alpha = 0.26f * pulseAlpha),
-                    ),
-                  startY = curTop - spread,
-                  endY = curTop + curH + spread,
-                ),
-              topLeft = Offset(curCx - curW / 2f - spread, curTop - spread * 0.5f),
-              size = Size(curW + spread * 2f, curH + spread),
-              cornerRadius = CornerRadius(curRadius + spread, curRadius + spread),
-            )
-
-            drawRoundRect(
-              brush =
-                Brush.verticalGradient(
-                  colors =
-                    listOf(
-                      primaryGlow.copy(alpha = barAlpha),
-                      secondaryGlow.copy(alpha = barAlpha),
-                    ),
-                  startY = curTop,
-                  endY = curTop + curH,
-                ),
-              topLeft = Offset(curCx - curW / 2f, curTop),
-              size = Size(curW, curH),
-              cornerRadius = CornerRadius(curRadius, curRadius),
-            )
-          }
-
-          if (styleAlpha > 0.01f) {
-            drawComposeBubbleStyle(
-              center = Offset(orbCx, size.height / 2f),
-              coreRadius = orbDiameter / 2f,
-              primaryGlow = primaryGlow,
-              secondaryGlow = secondaryGlow,
-              pulse = pulse,
-              style = settings.bubbleStyle,
-              progressFraction = progress.remainingFraction,
-              alphaScale = styleAlpha,
-            )
-          }
+          drawComposeBubbleStyle(
+            center = Offset(orbCx, orbCy),
+            coreRadius = coreRadius,
+            primaryGlow = primaryGlow,
+            secondaryGlow = secondaryGlow,
+            pulse = pulse,
+            style = settings.bubbleStyle,
+            progressFraction = progress.remainingFraction,
+            alphaScale = 1f,
+            absorptionPhase = absorptionPhase,
+          )
         }
 
         if (timeReveal > 0.01f) {
@@ -679,8 +608,8 @@ private fun InteractiveThreeStatePreviewCard(
             modifier =
               Modifier.align(if (isRight) Alignment.CenterEnd else Alignment.CenterStart)
                 .padding(
-                  end = if (isRight) (settings.barWidthDp + 24f).dp else 16.dp,
-                  start = if (!isRight) (settings.barWidthDp + 24f).dp else 16.dp,
+                  end = if (isRight) (settings.bubbleSizeDp + 22f).dp else 16.dp,
+                  start = if (!isRight) (settings.bubbleSizeDp + 22f).dp else 16.dp,
                 )
                 .graphicsLayer {
                   alpha = timeReveal
@@ -707,8 +636,8 @@ private fun InteractiveThreeStatePreviewCard(
             Text(
               text =
                 stringResource(
-                  R.string.overlay_elapsed_pct_format,
-                  progress.formattedElapsedPercent,
+                  R.string.overlay_remaining_pct_format,
+                  progress.formattedRemainingPercent,
                 ),
               fontFamily = SpaceGroteskFontFamily,
               fontSize = 12.sp,
@@ -852,14 +781,14 @@ private fun CustomizationCard(
   accentColor: Color,
   secondaryColor: Color,
   pulse: Float,
+  absorptionPhase: Float,
   progressFraction: Float,
   onSelectEdge: (OverlayEdge) -> Unit,
   onSelectPalette: (GlowPalette) -> Unit,
   onCustomColorsChange: (Int, Int) -> Unit,
   onSelectDesignMode: (GlowDesignMode) -> Unit,
   onSelectBubbleStyle: (BubbleVisualStyle) -> Unit,
-  onBarMaxHeightChange: (Float) -> Unit,
-  onBarWidthChange: (Float) -> Unit,
+  onBubbleSizeChange: (Float) -> Unit,
 ) {
   Card(
     modifier = Modifier.fillMaxWidth(),
@@ -1013,26 +942,17 @@ private fun CustomizationCard(
         pulse = pulse,
         progressFraction = progressFraction,
         onSelectStyle = onSelectBubbleStyle,
+        absorptionPhase = absorptionPhase,
       )
 
       SliderSettingRow(
-        label = stringResource(R.string.bar_max_height_label),
-        valueText = stringResource(R.string.dp_value_format, settings.barMaxHeightDp.roundToInt()),
-        value = settings.barMaxHeightDp,
-        valueRange = OverlaySettings.MIN_BAR_MAX_HEIGHT_DP..OverlaySettings.MAX_BAR_MAX_HEIGHT_DP,
+        label = stringResource(R.string.bubble_size_label),
+        valueText = stringResource(R.string.dp_value_format, settings.bubbleSizeDp.roundToInt()),
+        value = settings.bubbleSizeDp,
+        valueRange = OverlaySettings.MIN_BUBBLE_SIZE_DP..OverlaySettings.MAX_BUBBLE_SIZE_DP,
         accentColor = accentColor,
-        testTag = "bar_height_slider",
-        onValueChange = onBarMaxHeightChange,
-      )
-
-      SliderSettingRow(
-        label = stringResource(R.string.bar_width_label),
-        valueText = stringResource(R.string.dp_value_format, settings.barWidthDp.roundToInt()),
-        value = settings.barWidthDp,
-        valueRange = OverlaySettings.MIN_BAR_WIDTH_DP..OverlaySettings.MAX_BAR_WIDTH_DP,
-        accentColor = accentColor,
-        testTag = "bar_width_slider",
-        onValueChange = onBarWidthChange,
+        testTag = "bubble_size_slider",
+        onValueChange = onBubbleSizeChange,
       )
     }
   }

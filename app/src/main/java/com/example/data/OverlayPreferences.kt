@@ -28,6 +28,7 @@ enum class BubbleVisualStyle {
   ENERGY_RING,
   DOUBLE_ORBIT,
   PROGRESS_ARC,
+  BLACK_HOLE,
 }
 
 data class OverlaySettings(
@@ -36,21 +37,16 @@ data class OverlaySettings(
   val secondaryColorArgb: Int = GlowPalette.AURORA.secondaryColorInt,
   val designMode: GlowDesignMode = GlowDesignMode.GRADIENT,
   val bubbleStyle: BubbleVisualStyle = BubbleVisualStyle.CLASSIC_CORE,
-  val barMaxHeightDp: Float = DEFAULT_BAR_MAX_HEIGHT_DP,
-  val barWidthDp: Float = DEFAULT_BAR_WIDTH_DP,
+  val bubbleSizeDp: Float = DEFAULT_BUBBLE_SIZE_DP,
   val xOffsetPx: Int = UNSET_X_OFFSET,
   val yOffsetPx: Int = 280,
 ) {
   companion object {
     const val UNSET_X_OFFSET = Int.MIN_VALUE
 
-    const val MIN_BAR_MAX_HEIGHT_DP = 140f
-    const val MAX_BAR_MAX_HEIGHT_DP = 340f
-    const val DEFAULT_BAR_MAX_HEIGHT_DP = 220f
-
-    const val MIN_BAR_WIDTH_DP = 4f
-    const val MAX_BAR_WIDTH_DP = 16f
-    const val DEFAULT_BAR_WIDTH_DP = 7f
+    const val MIN_BUBBLE_SIZE_DP = 36f
+    const val MAX_BUBBLE_SIZE_DP = 84f
+    const val DEFAULT_BUBBLE_SIZE_DP = 56f
   }
 }
 
@@ -88,14 +84,10 @@ class OverlayPreferences(context: Context) {
     val bubbleStyleName =
       prefs.getString(KEY_BUBBLE_STYLE, BubbleVisualStyle.CLASSIC_CORE.name)
         ?: BubbleVisualStyle.CLASSIC_CORE.name
-    val barMaxHeightDp =
+    val bubbleSizeDp =
       prefs
-        .getFloat(KEY_BAR_MAX_HEIGHT_DP, OverlaySettings.DEFAULT_BAR_MAX_HEIGHT_DP)
-        .coerceIn(OverlaySettings.MIN_BAR_MAX_HEIGHT_DP, OverlaySettings.MAX_BAR_MAX_HEIGHT_DP)
-    val barWidthDp =
-      prefs
-        .getFloat(KEY_BAR_WIDTH_DP, OverlaySettings.DEFAULT_BAR_WIDTH_DP)
-        .coerceIn(OverlaySettings.MIN_BAR_WIDTH_DP, OverlaySettings.MAX_BAR_WIDTH_DP)
+        .getFloat(KEY_BUBBLE_SIZE_DP, OverlaySettings.DEFAULT_BUBBLE_SIZE_DP)
+        .coerceIn(OverlaySettings.MIN_BUBBLE_SIZE_DP, OverlaySettings.MAX_BUBBLE_SIZE_DP)
     val xOffset = prefs.getInt(KEY_X_OFFSET, OverlaySettings.UNSET_X_OFFSET)
     val yOffset = prefs.getInt(KEY_Y_OFFSET, 280)
 
@@ -112,8 +104,7 @@ class OverlayPreferences(context: Context) {
       secondaryColorArgb = secondaryColor,
       designMode = designMode,
       bubbleStyle = bubbleStyle,
-      barMaxHeightDp = barMaxHeightDp,
-      barWidthDp = barWidthDp,
+      bubbleSizeDp = bubbleSizeDp,
       xOffsetPx = xOffset,
       yOffsetPx = yOffset,
     )
@@ -157,20 +148,10 @@ class OverlayPreferences(context: Context) {
     _settings.value = readSettings()
   }
 
-  fun setBarMaxHeightDp(heightDp: Float) {
+  fun setBubbleSizeDp(sizeDp: Float) {
     val clamped =
-      heightDp.coerceIn(
-        OverlaySettings.MIN_BAR_MAX_HEIGHT_DP,
-        OverlaySettings.MAX_BAR_MAX_HEIGHT_DP,
-      )
-    prefs.edit().putFloat(KEY_BAR_MAX_HEIGHT_DP, clamped).apply()
-    _settings.value = readSettings()
-  }
-
-  fun setBarWidthDp(widthDp: Float) {
-    val clamped =
-      widthDp.coerceIn(OverlaySettings.MIN_BAR_WIDTH_DP, OverlaySettings.MAX_BAR_WIDTH_DP)
-    prefs.edit().putFloat(KEY_BAR_WIDTH_DP, clamped).apply()
+      sizeDp.coerceIn(OverlaySettings.MIN_BUBBLE_SIZE_DP, OverlaySettings.MAX_BUBBLE_SIZE_DP)
+    prefs.edit().putFloat(KEY_BUBBLE_SIZE_DP, clamped).apply()
     _settings.value = readSettings()
   }
 
@@ -191,8 +172,7 @@ class OverlayPreferences(context: Context) {
     private const val KEY_SECONDARY_COLOR = "day_secondary_color_argb"
     private const val KEY_DESIGN_MODE = "glow_design_mode"
     private const val KEY_BUBBLE_STYLE = "bubble_visual_style"
-    private const val KEY_BAR_MAX_HEIGHT_DP = "bar_max_height_dp"
-    private const val KEY_BAR_WIDTH_DP = "bar_width_dp"
+    private const val KEY_BUBBLE_SIZE_DP = "bubble_size_dp"
     private const val KEY_X_OFFSET = "overlay_x_offset"
     private const val KEY_Y_OFFSET = "overlay_y_offset"
 

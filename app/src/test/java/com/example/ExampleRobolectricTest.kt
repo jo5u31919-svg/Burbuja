@@ -83,8 +83,7 @@ class ExampleRobolectricTest {
           onCustomColorsChange = { _, _ -> },
           onSelectDesignMode = {},
           onSelectBubbleStyle = { selectedStyle = it },
-          onBarMaxHeightChange = {},
-          onBarWidthChange = {},
+          onBubbleSizeChange = {},
           onSaveHabit = {},
           onDeleteHabit = {},
           onToggleHabit = { _, _ -> },
@@ -104,6 +103,21 @@ class ExampleRobolectricTest {
       .onNodeWithTag("preview_interactive_card")
       .performScrollTo()
       .assertIsDisplayed()
+    val context = ApplicationProvider.getApplicationContext<Context>()
+    composeTestRule
+      .onNodeWithTag("preview_stage_hint", useUnmergedTree = true)
+      .assertTextEquals(context.getString(R.string.preview_hint_orb))
+    composeTestRule.onNodeWithTag("preview_interactive_card").performClick()
+    composeTestRule.waitForIdle()
+    composeTestRule
+      .onNodeWithTag("preview_stage_hint", useUnmergedTree = true)
+      .assertTextEquals(context.getString(R.string.preview_hint_time))
+    composeTestRule.onNodeWithTag("preview_interactive_card").performClick()
+    composeTestRule.waitForIdle()
+    composeTestRule
+      .onNodeWithTag("preview_stage_hint", useUnmergedTree = true)
+      .assertTextEquals(context.getString(R.string.preview_hint_orb))
+
     composeTestRule.onNodeWithTag("day_primary_picker").performScrollTo().assertIsDisplayed()
     composeTestRule.onNodeWithTag("day_secondary_picker").performScrollTo().assertIsDisplayed()
 
@@ -111,13 +125,17 @@ class ExampleRobolectricTest {
     composeTestRule.onNodeWithTag("bubble_style_ring").performScrollTo().assertIsDisplayed()
     composeTestRule.onNodeWithTag("bubble_style_orbit").performScrollTo().assertIsDisplayed()
     composeTestRule.onNodeWithTag("bubble_style_arc").performScrollTo().assertIsDisplayed()
+    composeTestRule.onNodeWithTag("bubble_style_black_hole").performScrollTo().assertIsDisplayed()
 
     composeTestRule.onNodeWithTag("bubble_style_orbit").performClick()
     composeTestRule.waitForIdle()
     assertEquals(BubbleVisualStyle.DOUBLE_ORBIT, selectedStyle)
 
-    composeTestRule.onNodeWithTag("bar_height_slider").performScrollTo().assertIsDisplayed()
-    composeTestRule.onNodeWithTag("bar_width_slider").performScrollTo().assertIsDisplayed()
+    composeTestRule.onNodeWithTag("bubble_style_black_hole").performClick()
+    composeTestRule.waitForIdle()
+    assertEquals(BubbleVisualStyle.BLACK_HOLE, selectedStyle)
+
+    composeTestRule.onNodeWithTag("bubble_size_slider").performScrollTo().assertIsDisplayed()
     composeTestRule
       .onNodeWithTag("grant_overlay_permission_button")
       .performScrollTo()

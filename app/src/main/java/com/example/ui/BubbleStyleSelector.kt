@@ -50,6 +50,7 @@ fun BubbleStyleSelector(
   progressFraction: Float,
   onSelectStyle: (BubbleVisualStyle) -> Unit,
   modifier: Modifier = Modifier,
+  absorptionPhase: Float = pulse,
 ) {
   Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
     Text(
@@ -69,6 +70,7 @@ fun BubbleStyleSelector(
         primaryGlow = primaryGlow,
         secondaryGlow = secondaryGlow,
         pulse = pulse,
+        absorptionPhase = absorptionPhase,
         progressFraction = progressFraction,
         testTag = "bubble_style_classic",
         onClick = { onSelectStyle(BubbleVisualStyle.CLASSIC_CORE) },
@@ -81,6 +83,7 @@ fun BubbleStyleSelector(
         primaryGlow = primaryGlow,
         secondaryGlow = secondaryGlow,
         pulse = pulse,
+        absorptionPhase = absorptionPhase,
         progressFraction = progressFraction,
         testTag = "bubble_style_ring",
         onClick = { onSelectStyle(BubbleVisualStyle.ENERGY_RING) },
@@ -99,6 +102,7 @@ fun BubbleStyleSelector(
         primaryGlow = primaryGlow,
         secondaryGlow = secondaryGlow,
         pulse = pulse,
+        absorptionPhase = absorptionPhase,
         progressFraction = progressFraction,
         testTag = "bubble_style_orbit",
         onClick = { onSelectStyle(BubbleVisualStyle.DOUBLE_ORBIT) },
@@ -111,12 +115,27 @@ fun BubbleStyleSelector(
         primaryGlow = primaryGlow,
         secondaryGlow = secondaryGlow,
         pulse = pulse,
+        absorptionPhase = absorptionPhase,
         progressFraction = progressFraction,
         testTag = "bubble_style_arc",
         onClick = { onSelectStyle(BubbleVisualStyle.PROGRESS_ARC) },
         modifier = Modifier.weight(1f),
       )
     }
+
+    BubbleStyleOptionTile(
+      label = stringResource(R.string.bubble_style_black_hole),
+      style = BubbleVisualStyle.BLACK_HOLE,
+      selected = selectedStyle == BubbleVisualStyle.BLACK_HOLE,
+      primaryGlow = primaryGlow,
+      secondaryGlow = secondaryGlow,
+      pulse = pulse,
+      absorptionPhase = absorptionPhase,
+      progressFraction = progressFraction,
+      testTag = "bubble_style_black_hole",
+      onClick = { onSelectStyle(BubbleVisualStyle.BLACK_HOLE) },
+      modifier = Modifier.fillMaxWidth(),
+    )
   }
 }
 
@@ -128,6 +147,7 @@ private fun BubbleStyleOptionTile(
   primaryGlow: Color,
   secondaryGlow: Color,
   pulse: Float,
+  absorptionPhase: Float,
   progressFraction: Float,
   testTag: String,
   onClick: () -> Unit,
@@ -164,6 +184,7 @@ private fun BubbleStyleOptionTile(
           style = style,
           progressFraction = progressFraction,
           alphaScale = 1f,
+          absorptionPhase = absorptionPhase,
         )
       }
 
@@ -187,6 +208,7 @@ fun DrawScope.drawComposeBubbleStyle(
   style: BubbleVisualStyle,
   progressFraction: Float,
   alphaScale: Float = 1f,
+  absorptionPhase: Float = pulse,
 ) {
   val a = alphaScale.coerceIn(0f, 1f)
   if (a <= 0.01f) return
@@ -448,6 +470,160 @@ fun DrawScope.drawComposeBubbleStyle(
             center.x + (arcR * cos(tipRad)).toFloat(),
             center.y + (arcR * sin(tipRad)).toFloat(),
           ),
+      )
+    }
+
+    BubbleVisualStyle.BLACK_HOLE -> {
+      val flow = absorptionPhase.coerceIn(0f, 1f)
+      val softPulse = 0.7f + 0.3f * pulse
+      val horizonR = coreRadius * 0.92f
+      val voidR = coreRadius * (0.83f - 0.02f * pulse)
+
+      val outerAuraR = coreRadius * (1.92f + 0.14f * pulse)
+      drawCircle(
+        brush =
+          Brush.radialGradient(
+            colorStops =
+              arrayOf(
+                0.38f to Color.Transparent,
+                0.54f to primaryGlow.copy(alpha = 0.58f * softPulse * a),
+                0.76f to secondaryGlow.copy(alpha = 0.28f * softPulse * a),
+                1f to Color.Transparent,
+              ),
+            center = center,
+            radius = outerAuraR,
+          ),
+        radius = outerAuraR,
+        center = center,
+      )
+
+      // Contracting light wisps drawn inward into the event horizon
+      for (i in 0 until 3) {
+        val phase = (flow + i / 3f) % 1f
+        val easeIn = phase * phase
+        val streamAlpha = sin(PI * phase).toFloat().coerceIn(0f, 1f) * a
+        if (streamAlpha <= 0.02f) continue
+
+        val streamR = coreRadius * (1.84f - 0.88f * easeIn)
+        val startAngle = i * 120f + phase * 145f
+        val sweepAngle = 44f + 22f * (1f - phase)
+        val streamColor = if (i % 2 == 0) primaryGlow else secondaryGlow
+        val streamTopLeft = Offset(center.x - streamR, center.y - streamR)
+        val streamSize = Size(streamR * 2f, streamR * 2f)
+
+        drawArc(
+          color = streamColor.copy(alpha = 0.38f * streamAlpha),
+          startAngle = startAngle,
+          sweepAngle = sweepAngle,
+          useCenter = false,
+          topLeft = streamTopLeft,
+          size = streamSize,
+          style = Stroke(width = (coreRadius * 0.22f).coerceAtLeast(1.8.dp.toPx()), cap = StrokeCap.Round),
+        )
+        drawArc(
+          color = streamColor.copy(alpha = 0.85f * streamAlpha),
+          startAngle = startAngle,
+          sweepAngle = sweepAngle,
+          useCenter = false,
+          topLeft = streamTopLeft,
+          size = streamSize,
+          style = Stroke(width = (coreRadius * 0.095f).coerceAtLeast(0.95.dp.toPx()), cap = StrokeCap.Round),
+        )
+      }
+
+      // Spiraling micro-particles absorbed from the outer halo
+      for (k in 0 until 6) {
+        val phase = (flow + k / 6f) % 1f
+        val partAlpha = sin(PI * phase).toFloat().coerceIn(0f, 1f) * a
+        if (partAlpha <= 0.02f) continue
+
+        val particleR = coreRadius * (1.9f - 0.94f * phase * phase)
+        val theta = (k * 60.0 + phase * 118.0) * PI / 180.0
+        val pCenter =
+          Offset(
+            center.x + (particleR * cos(theta)).toFloat(),
+            center.y + (particleR * sin(theta)).toFloat(),
+          )
+        val pColor = if (k % 2 == 0) primaryGlow else secondaryGlow
+        val pRadius = (coreRadius * 0.095f * (1f - 0.3f * phase)).coerceAtLeast(0.85.dp.toPx())
+
+        val trailPhase = (phase - 0.07f).coerceAtLeast(0f)
+        val trailR = coreRadius * (1.9f - 0.94f * trailPhase * trailPhase)
+        val trailTheta = (k * 60.0 + trailPhase * 118.0) * PI / 180.0
+        drawCircle(
+          color = pColor.copy(alpha = 0.49f * partAlpha),
+          radius = pRadius * 0.72f,
+          center =
+            Offset(
+              center.x + (trailR * cos(trailTheta)).toFloat(),
+              center.y + (trailR * sin(trailTheta)).toFloat(),
+            ),
+        )
+
+        drawCircle(
+          color = pColor.copy(alpha = 0.86f * partAlpha),
+          radius = pRadius * 1.35f,
+          center = pCenter,
+        )
+        drawCircle(
+          color = Color.White.copy(alpha = 0.92f * partAlpha),
+          radius = pRadius * 0.7f,
+          center = pCenter,
+        )
+      }
+
+      // Glowing event horizon ring
+      val horizonBrush =
+        Brush.linearGradient(
+          colors = listOf(primaryGlow.copy(alpha = a), secondaryGlow.copy(alpha = a)),
+          start = Offset(center.x - horizonR, center.y - horizonR),
+          end = Offset(center.x + horizonR, center.y + horizonR),
+        )
+      drawCircle(
+        brush =
+          Brush.linearGradient(
+            colors =
+              listOf(
+                primaryGlow.copy(alpha = 0.56f * softPulse * a),
+                secondaryGlow.copy(alpha = 0.56f * softPulse * a),
+              ),
+            start = Offset(center.x - horizonR, center.y - horizonR),
+            end = Offset(center.x + horizonR, center.y + horizonR),
+          ),
+        radius = horizonR,
+        center = center,
+        style = Stroke(width = (coreRadius * 0.27f).coerceAtLeast(2.1.dp.toPx())),
+      )
+      drawCircle(
+        brush = horizonBrush,
+        radius = horizonR,
+        center = center,
+        style = Stroke(width = (coreRadius * 0.13f).coerceAtLeast(1.25.dp.toPx())),
+      )
+
+      val rimStroke = (coreRadius * 0.065f).coerceAtLeast(0.75.dp.toPx())
+      drawCircle(
+        color = Color.White.copy(alpha = (0.57f + 0.35f * pulse) * a),
+        radius = voidR + rimStroke * 0.5f,
+        center = center,
+        style = Stroke(width = rimStroke),
+      )
+
+      // Deep black void core
+      drawCircle(
+        brush =
+          Brush.radialGradient(
+            colorStops =
+              arrayOf(
+                0f to Color.Black.copy(alpha = a),
+                0.82f to Color(0xFF020309).copy(alpha = a),
+                1f to Color(0xFF050812).copy(alpha = a),
+              ),
+            center = center,
+            radius = voidR,
+          ),
+        radius = voidR,
+        center = center,
       )
     }
   }

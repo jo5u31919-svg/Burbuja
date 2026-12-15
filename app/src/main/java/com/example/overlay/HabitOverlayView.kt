@@ -21,6 +21,7 @@ import android.view.MotionEvent
 import android.view.View
 import android.view.ViewConfiguration
 import android.view.animation.AccelerateDecelerateInterpolator
+import android.view.animation.LinearInterpolator
 import android.view.animation.PathInterpolator
 import androidx.core.content.res.ResourcesCompat
 import com.example.R
@@ -68,6 +69,7 @@ class HabitOverlayView(
   private var showSnoozeChoices: Boolean = false
   private var useCompactOrbBounds: Boolean = true
   private var pulsePhase: Float = 0.5f
+  private var absorptionPhase: Float = 0f
   private var expandProgress: Float = 0f
   private var completionProgress: Float = 0f
 
@@ -157,6 +159,18 @@ class HabitOverlayView(
       }
     }
 
+  private val absorptionAnimator =
+    ValueAnimator.ofFloat(0f, 1f).apply {
+      duration = 2400L
+      repeatCount = ValueAnimator.INFINITE
+      repeatMode = ValueAnimator.RESTART
+      interpolator = LinearInterpolator()
+      addUpdateListener {
+        absorptionPhase = it.animatedValue as Float
+        invalidate()
+      }
+    }
+
   private var expandAnimator: ValueAnimator? = null
   private var completionAnimator: ValueAnimator? = null
 
@@ -165,6 +179,7 @@ class HabitOverlayView(
     isClickable = true
     isFocusable = false
     pulseAnimator.start()
+    absorptionAnimator.start()
   }
 
   fun setHabit(newHabit: HabitEntity) {
@@ -200,8 +215,11 @@ class HabitOverlayView(
     if (enabled) {
       if (pulseAnimator.isPaused) pulseAnimator.resume()
       else if (!pulseAnimator.isRunning) pulseAnimator.start()
+      if (absorptionAnimator.isPaused) absorptionAnimator.resume()
+      else if (!absorptionAnimator.isRunning) absorptionAnimator.start()
     } else {
       if (pulseAnimator.isRunning && !pulseAnimator.isPaused) pulseAnimator.pause()
+      if (absorptionAnimator.isRunning && !absorptionAnimator.isPaused) absorptionAnimator.pause()
     }
   }
 
@@ -298,6 +316,7 @@ class HabitOverlayView(
 
   override fun onDetachedFromWindow() {
     pulseAnimator.cancel()
+    absorptionAnimator.cancel()
     expandAnimator?.cancel()
     completionAnimator?.cancel()
     super.onDetachedFromWindow()
@@ -350,6 +369,7 @@ class HabitOverlayView(
         style = bubbleStyle,
         progressFraction = computeHabitProximityFraction(habit),
         alphaScale = 1f,
+        absorptionPhase = absorptionPhase,
       )
     } else {
       drawExpandedHabitCard(canvas, w, h, colors)
@@ -403,6 +423,7 @@ class HabitOverlayView(
         style = bubbleStyle,
         progressFraction = computeHabitProximityFraction(habit),
         alphaScale = (1f - t / 0.25f).coerceIn(0f, 1f),
+        absorptionPhase = absorptionPhase,
       )
     }
 

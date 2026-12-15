@@ -52,7 +52,7 @@
 
     <string name="permissions_section_title">Permisos necesarios</string>
     <string name="permission_overlay_title">Mostrar sobre otras apps</string>
-    <string name="permission_overlay_desc">Permite fijar los círculos de energía y la barra vertical luminiscente sobre cualquier aplicación.</string>
+    <string name="permission_overlay_desc">Permite fijar las burbujas luminiscentes flotantes sobre cualquier aplicación.</string>
     <string name="permission_overlay_granted">Concedido</string>
     <string name="permission_overlay_missing">Pendiente</string>
     <string name="action_grant_overlay">Conceder permiso</string>
@@ -66,7 +66,7 @@
     <string name="permission_exact_alarm_desc">Garantiza que la burbuja del hábito aparezca exactamente 5 minutos antes de la hora programada.</string>
     <string name="action_grant_exact_alarm">Permitir alarmas exactas</string>
 
-    <string name="customization_section_title">Colores, diseño y dimensiones</string>
+    <string name="customization_section_title">Colores, estilo y tamaño</string>
     <string name="edge_side_label">Borde inicial</string>
     <string name="edge_side_right">Derecho</string>
     <string name="edge_side_left">Izquierdo</string>
@@ -88,17 +88,16 @@
     <string name="bubble_style_ring">Anillo de energía</string>
     <string name="bubble_style_orbit">Doble órbita</string>
     <string name="bubble_style_arc">Arco de progreso</string>
-    <string name="bar_max_height_label">Altura máxima de la barra</string>
-    <string name="bar_width_label">Ancho / grosor de la barra</string>
+    <string name="bubble_style_black_hole">Agujero Negro</string>
+    <string name="bubble_size_label">Tamaño de la burbuja</string>
     <string name="dp_value_format">%1$d dp</string>
 
-    <string name="preview_section_title">Vista previa interactiva (3 estados)</string>
-    <string name="preview_hint_orb">Estado 1 · Círculo de energía (toca para transformar)</string>
-    <string name="preview_hint_bar">Estado 2 · Barra vertical luminiscente (toca para ver tiempo)</string>
-    <string name="preview_hint_time">Estado 3 · Tiempo restante y transcurrido sin fondo</string>
+    <string name="preview_section_title">Vista previa interactiva (2 estados)</string>
+    <string name="preview_hint_orb">Estado 1 · Burbuja luminiscente (toca para ver tiempo)</string>
+    <string name="preview_hint_time">Estado 2 · Tiempo restante y porcentaje sin fondo</string>
 
     <string name="bubble_tip_title">Burbujas separadas y movimiento libre</string>
-    <string name="bubble_tip_desc">Arrastra cualquier burbuja para mover todas juntas a cualquier parte de la pantalla manteniendo su separación vertical. Al abrir la barra del día o una nota de hábito, las demás burbujas se ocultan temporalmente hasta que regreses al círculo.</string>
+    <string name="bubble_tip_desc">Arrastra cualquier burbuja para mover todas juntas a cualquier parte de la pantalla manteniendo su separación vertical. Al mostrar el tiempo del día o abrir una nota de hábito, las demás burbujas se ocultan temporalmente hasta volver a la burbuja.</string>
 
     <string name="notification_channel_name">Burbuja de tiempo del día</string>
     <string name="notification_channel_desc">Mantiene activa la burbuja flotante lateral con el tiempo restante del día.</string>
@@ -110,8 +109,8 @@
     <string name="habit_notification_channel_name">Recordatorios de hábitos</string>
     <string name="habit_reminder_time_format">Hora del hábito: %1$s</string>
 
-    <string name="overlay_cd_bubble">Círculo de energía y barra luminiscente del tiempo restante</string>
-    <string name="overlay_elapsed_pct_format">%1$s transcurrido</string>
+    <string name="overlay_cd_bubble">Burbuja luminiscente flotante del tiempo restante</string>
+    <string name="overlay_remaining_pct_format">%1$s restante</string>
 
     <string name="habit_overlay_cd">Círculo de energía de recordatorio de hábito</string>
     <string name="habit_overlay_header_format">HÁBITO · %1$s</string>

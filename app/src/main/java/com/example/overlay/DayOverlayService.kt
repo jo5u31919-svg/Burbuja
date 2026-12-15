@@ -189,9 +189,17 @@ class DayOverlayService : Service() {
 
   override fun onBind(intent: Intent?): IBinder? = null
 
+  private fun currentDayOrbSizePx(): Int =
+    dayOverlayView?.orbSizePx()
+      ?: (preferences.settings.value.bubbleSizeDp * resources.displayMetrics.density)
+        .toInt()
+        .coerceAtLeast((36 * resources.displayMetrics.density).toInt())
+
+  private fun currentHabitOrbSizePx(): Int = (56 * resources.displayMetrics.density).toInt()
+
   private fun initClusterPositionFromSettings(settings: OverlaySettings) {
     val metrics = resources.displayMetrics
-    val orbSize = (56 * metrics.density).toInt()
+    val orbSize = (settings.bubbleSizeDp * metrics.density).toInt().coerceAtLeast((36 * metrics.density).toInt())
     val sideMargin = (8 * metrics.density).toInt()
     val defaultX =
       if (settings.edge == OverlayEdge.RIGHT) {
@@ -227,9 +235,10 @@ class DayOverlayService : Service() {
     settingsJob =
       serviceScope.launch {
         preferences.settings.collect { settings ->
+          val metrics = resources.displayMetrics
+          val orbSize =
+            (settings.bubbleSizeDp * metrics.density).toInt().coerceAtLeast((36 * metrics.density).toInt())
           if (settings.xOffsetPx == OverlaySettings.UNSET_X_OFFSET && isClusterPositionInitialized) {
-            val metrics = resources.displayMetrics
-            val orbSize = (56 * metrics.density).toInt()
             val sideMargin = (8 * metrics.density).toInt()
             clusterX =
               if (settings.edge == OverlayEdge.RIGHT) {
@@ -237,10 +246,12 @@ class DayOverlayService : Service() {
               } else {
                 sideMargin
               }
-            layoutIdleCluster()
           }
           applySettingsToDayOverlay(settings)
           habitBubbles.forEach { it.view.updateBubbleStyle(settings.bubbleStyle) }
+          if (focusedBubbleKey == null) {
+            layoutIdleCluster()
+          }
         }
       }
   }
@@ -395,7 +406,8 @@ class DayOverlayService : Service() {
 
   private fun moveClusterBy(deltaX: Int, deltaY: Int) {
     val metrics = resources.displayMetrics
-    val orbSize = (56 * metrics.density).toInt()
+    val dayOrbSize = currentDayOrbSizePx()
+    val habitOrbSize = currentHabitOrbSizePx()
     val gap = (16 * metrics.density).toInt()
 
     // If a single bubble is currently expanded/active, drag it smoothly across the whole screen
@@ -406,12 +418,11 @@ class DayOverlayService : Service() {
       params.x = clampX(params.x + deltaX, params.width)
       params.y = clampSingleY(params.y + deltaY, params.height)
       runCatching { windowManager.updateViewLayout(view, params) }
-      // Keep cluster anchor synced relative to bar's edge
       clusterX =
         if (shouldExpandToLeftForX(params.x + params.width / 2)) {
-          clampX(params.x + params.width - orbSize, orbSize)
+          clampX(params.x + params.width - dayOrbSize, dayOrbSize)
         } else {
-          clampX(params.x, orbSize)
+          clampX(params.x, dayOrbSize)
         }
       view.updateExpandSide(shouldExpandToLeft())
       return
@@ -425,63 +436,83 @@ class DayOverlayService : Service() {
       runCatching { windowManager.updateViewLayout(entry.view, entry.params) }
       clusterX =
         if (shouldExpandToLeftForX(entry.params.x + entry.params.width / 2)) {
-          clampX(entry.params.x + entry.params.width - orbSize, orbSize)
+          clampX(entry.params.x + entry.params.width - habitOrbSize, habitOrbSize)
         } else {
-          clampX(entry.params.x, orbSize)
+          clampX(entry.params.x, habitOrbSize)
         }
       entry.view.updateExpandSide(shouldExpandToLeft())
       return
     }
 
     // Idle cluster: move ALL bubbles together anywhere on screen while preserving vertical spacing
-    val totalCount = (if (dayOverlayView != null) 1 else 0) + habitBubbles.size
+    val hasDay = dayOverlayView != null
+    val totalCount = (if (hasDay) 1 else 0) + habitBubbles.size
+    val widestOrb =
+      maxOf(
+        if (hasDay) dayOrbSize else 0,
+        if (habitBubbles.isNotEmpty()) habitOrbSize else 0,
+      ).coerceAtLeast(habitOrbSize)
     val totalClusterHeight =
-      if (totalCount <= 1) orbSize else totalCount * orbSize + (totalCount - 1) * gap
+      (if (hasDay) dayOrbSize else 0) +
+        habitBubbles.size * habitOrbSize +
+        ((totalCount - 1).coerceAtLeast(0)) * gap
 
-    clusterX = clampX(clusterX + deltaX, orbSize)
+    clusterX = clampX(clusterX + deltaX, widestOrb)
     clusterY = clampSingleY(clusterY + deltaY, totalClusterHeight)
     layoutIdleCluster()
   }
 
   private fun layoutIdleCluster() {
     val metrics = resources.displayMetrics
-    val orbSize = (56 * metrics.density).toInt()
+    val dayOrbSize = currentDayOrbSizePx()
+    val habitOrbSize = currentHabitOrbSizePx()
     val gap = (16 * metrics.density).toInt()
 
-    val totalCount = (if (dayOverlayView != null) 1 else 0) + habitBubbles.size
+    val hasDay = dayOverlayView != null
+    val totalCount = (if (hasDay) 1 else 0) + habitBubbles.size
     if (totalCount == 0) return
 
-    val totalClusterHeight = totalCount * orbSize + (totalCount - 1) * gap
-    clusterX = clampX(clusterX, orbSize)
+    val widestOrb =
+      maxOf(
+        if (hasDay) dayOrbSize else 0,
+        if (habitBubbles.isNotEmpty()) habitOrbSize else 0,
+      ).coerceAtLeast(habitOrbSize)
+    val totalClusterHeight =
+      (if (hasDay) dayOrbSize else 0) +
+        habitBubbles.size * habitOrbSize +
+        ((totalCount - 1).coerceAtLeast(0)) * gap
+
+    clusterX = clampX(clusterX, widestOrb)
     clusterY = clampSingleY(clusterY, totalClusterHeight)
 
     val expandLeft = shouldExpandToLeft()
+    val clusterCenterX = clusterX + widestOrb / 2
     var nextY = clusterY
 
     dayOverlayView?.let { view ->
       view.updateExpandSide(expandLeft)
       if (view.currentStage == OverlayStage.ENERGY_ORB) {
         dayLayoutParams?.let { params ->
-          params.x = clusterX
+          params.x = clampX(clusterCenterX - dayOrbSize / 2, dayOrbSize)
           params.y = nextY
-          params.width = orbSize
-          params.height = orbSize
+          params.width = dayOrbSize
+          params.height = dayOrbSize
           runCatching { windowManager.updateViewLayout(view, params) }
         }
       }
-      nextY += orbSize + gap
+      nextY += dayOrbSize + gap
     }
 
     habitBubbles.forEach { entry ->
       entry.view.updateExpandSide(expandLeft)
       if (entry.view.currentStage == HabitOverlayStage.HABIT_ORB) {
-        entry.params.x = clusterX
+        entry.params.x = clampX(clusterCenterX - habitOrbSize / 2, habitOrbSize)
         entry.params.y = nextY
-        entry.params.width = orbSize
-        entry.params.height = orbSize
+        entry.params.width = habitOrbSize
+        entry.params.height = habitOrbSize
         runCatching { windowManager.updateViewLayout(entry.view, entry.params) }
       }
-      nextY += orbSize + gap
+      nextY += habitOrbSize + gap
     }
   }
 
@@ -490,7 +521,7 @@ class DayOverlayService : Service() {
   }
 
   private fun shouldExpandToLeft(): Boolean {
-    val orbSize = (56 * resources.displayMetrics.density).toInt()
+    val orbSize = currentDayOrbSizePx()
     return shouldExpandToLeftForX(clusterX + orbSize / 2)
   }
 

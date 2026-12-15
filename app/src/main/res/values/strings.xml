@@ -1,0 +1,123 @@
+<resources>
+    <string name="app_name">Lumina Día</string>
+    <string name="app_subtitle">Tiempo restante del día</string>
+
+    <string name="hero_remaining_label">RESTANTE HOY</string>
+    <string name="hero_until_label">Hasta 23:59:59.999</string>
+    <string name="hero_elapsed_label">Transcurrido</string>
+    <string name="hero_remaining_pct_label">Restante</string>
+
+    <string name="overlay_controls_title">Burbuja flotante lateral</string>
+    <string name="overlay_status_active">Activa en pantalla</string>
+    <string name="overlay_status_inactive">Detenida</string>
+    <string name="action_start_overlay">Iniciar burbuja</string>
+    <string name="action_stop_overlay">Detener burbuja</string>
+
+    <string name="habits_section_title">Hábitos y recordatorios</string>
+    <string name="habit_add_button">Nuevo hábito</string>
+    <string name="habits_empty_title">Sin hábitos programados</string>
+    <string name="habits_empty_desc">Crea un hábito con su nota y horario. 5 minutos antes aparecerá un segundo círculo de energía en el borde para recordártelo.</string>
+    <string name="habit_reminder_before_format">Aviso %1$s (5 min antes)</string>
+    <string name="habit_completed_today">Cumplido hoy</string>
+    <string name="habit_snoozed_badge">Pospuesto</string>
+    <string name="habit_streak_summary_format">Racha: %1$d · Mejor: %2$d · Total: %3$d d</string>
+    <string name="habit_days_everyday">Todos los días</string>
+    <string name="habit_days_weekdays">Lun - Vie</string>
+    <string name="habit_cd_preview">Probar burbuja del hábito</string>
+    <string name="habit_cd_edit">Editar hábito</string>
+    <string name="habit_cd_delete">Eliminar hábito</string>
+    <string name="habit_cd_toggle">Activar o desactivar hábito</string>
+
+    <string name="habit_dialog_new_title">Nuevo hábito</string>
+    <string name="habit_dialog_edit_title">Editar hábito</string>
+    <string name="habit_field_title_label">Título del hábito</string>
+    <string name="habit_field_title_placeholder">Ej. Hidratarse o pausa activa</string>
+    <string name="habit_field_note_label">Nota del recordatorio</string>
+    <string name="habit_field_note_placeholder">Ej. Beber un vaso de agua y estirar</string>
+    <string name="habit_field_time_label">Hora programada</string>
+    <string name="habit_period_am">AM</string>
+    <string name="habit_period_am_hint">Mañana</string>
+    <string name="habit_period_pm">PM</string>
+    <string name="habit_period_pm_hint">Tarde / Noche</string>
+    <string name="habit_time_preview_selected_label">Hora elegida</string>
+    <string name="habit_time_preview_bubble_label">Aparición de burbuja (5 min antes)</string>
+    <string name="habit_cd_hour_decrement">Restar una hora</string>
+    <string name="habit_cd_hour_increment">Sumar una hora</string>
+    <string name="habit_cd_minute_decrement">Restar un minuto</string>
+    <string name="habit_cd_minute_increment">Sumar un minuto</string>
+    <string name="habit_field_days_label">Días de la semana</string>
+    <string name="habit_field_color_label">Color de la burbuja</string>
+    <string name="habit_action_save">Guardar</string>
+    <string name="habit_action_cancel">Cancelar</string>
+
+    <string name="permissions_section_title">Permisos necesarios</string>
+    <string name="permission_overlay_title">Mostrar sobre otras apps</string>
+    <string name="permission_overlay_desc">Permite fijar los círculos de energía y la barra vertical luminiscente sobre cualquier aplicación.</string>
+    <string name="permission_overlay_granted">Concedido</string>
+    <string name="permission_overlay_missing">Pendiente</string>
+    <string name="action_grant_overlay">Conceder permiso</string>
+
+    <string name="permission_notifications_title">Notificaciones (Android 13+)</string>
+    <string name="permission_notifications_desc">Mantiene visible la notificación del servicio en primer plano y ofrece acceso rápido para pausar o abrir la app.</string>
+    <string name="permission_notifications_optional">No requerido en esta versión</string>
+    <string name="action_grant_notifications">Permitir notificaciones</string>
+
+    <string name="permission_exact_alarm_title">Alarmas puntuales (Android 12+)</string>
+    <string name="permission_exact_alarm_desc">Garantiza que la burbuja del hábito aparezca exactamente 5 minutos antes de la hora programada.</string>
+    <string name="action_grant_exact_alarm">Permitir alarmas exactas</string>
+
+    <string name="customization_section_title">Colores, diseño y dimensiones</string>
+    <string name="edge_side_label">Borde inicial</string>
+    <string name="edge_side_right">Derecho</string>
+    <string name="edge_side_left">Izquierdo</string>
+    <string name="glow_palette_label">Presets rápidos y color libre</string>
+    <string name="palette_cyan_amber">Aurora</string>
+    <string name="palette_emerald">Esmeralda</string>
+    <string name="palette_solar">Solar</string>
+    <string name="day_primary_color_label">Color principal libre</string>
+    <string name="day_secondary_color_label">Color secundario libre</string>
+    <string name="color_picker_hue">Tono</string>
+    <string name="color_picker_saturation">Saturación</string>
+    <string name="color_picker_brightness">Brillo</string>
+    <string name="design_mode_label">Combinación de diseño</string>
+    <string name="design_mode_solid">Sólido</string>
+    <string name="design_mode_gradient">Degradado</string>
+    <string name="design_mode_dual_pulse">Pulso bicolor</string>
+    <string name="bubble_style_label">Estilo de las burbujas</string>
+    <string name="bubble_style_classic">Núcleo clásico</string>
+    <string name="bubble_style_ring">Anillo de energía</string>
+    <string name="bubble_style_orbit">Doble órbita</string>
+    <string name="bubble_style_arc">Arco de progreso</string>
+    <string name="bar_max_height_label">Altura máxima de la barra</string>
+    <string name="bar_width_label">Ancho / grosor de la barra</string>
+    <string name="dp_value_format">%1$d dp</string>
+
+    <string name="preview_section_title">Vista previa interactiva (3 estados)</string>
+    <string name="preview_hint_orb">Estado 1 · Círculo de energía (toca para transformar)</string>
+    <string name="preview_hint_bar">Estado 2 · Barra vertical luminiscente (toca para ver tiempo)</string>
+    <string name="preview_hint_time">Estado 3 · Tiempo restante y transcurrido sin fondo</string>
+
+    <string name="bubble_tip_title">Burbujas separadas y movimiento libre</string>
+    <string name="bubble_tip_desc">Arrastra cualquier burbuja para mover todas juntas a cualquier parte de la pantalla manteniendo su separación vertical. Al abrir la barra del día o una nota de hábito, las demás burbujas se ocultan temporalmente hasta que regreses al círculo.</string>
+
+    <string name="notification_channel_name">Burbuja de tiempo del día</string>
+    <string name="notification_channel_desc">Mantiene activa la burbuja flotante lateral con el tiempo restante del día.</string>
+    <string name="notification_title">Lumina Día activo</string>
+    <string name="notification_content_format">Quedan %1$s (%2$s)</string>
+    <string name="notification_action_stop">Detener</string>
+    <string name="notification_action_open">Abrir</string>
+
+    <string name="habit_notification_channel_name">Recordatorios de hábitos</string>
+    <string name="habit_reminder_time_format">Hora del hábito: %1$s</string>
+
+    <string name="overlay_cd_bubble">Círculo de energía y barra luminiscente del tiempo restante</string>
+    <string name="overlay_elapsed_pct_format">%1$s transcurrido</string>
+
+    <string name="habit_overlay_cd">Círculo de energía de recordatorio de hábito</string>
+    <string name="habit_overlay_header_format">HÁBITO · %1$s</string>
+    <string name="habit_overlay_streak_format">Racha %1$d · Mejor %2$d</string>
+    <string name="habit_action_complete">Cumplir</string>
+    <string name="habit_action_snooze">Posponer</string>
+    <string name="habit_snooze_5m">+5 min</string>
+    <string name="habit_snooze_10m">+10 min</string>
+</resources>

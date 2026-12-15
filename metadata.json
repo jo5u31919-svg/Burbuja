@@ -1,0 +1,6 @@
+{
+  "name": "Lumina Día",
+  "description": "Burbuja flotante lateral con línea luminiscente pulsante que muestra el tiempo restante del día.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
